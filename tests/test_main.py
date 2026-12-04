@@ -5,7 +5,7 @@ import urllib.error
 
 import pytest
 
-import main
+from at7282_rekor_monitor import main
 
 
 class FakeResponse:
@@ -356,6 +356,20 @@ def test_consistency_verifies_proof(monkeypatch, capsys):
 
     assert calls["args"] == (main.DefaultHasher, 5, 6, ["cc"], "aa", "bb")
     assert "Consistency verified between tree size 5 and 6" in capsys.readouterr().out
+
+
+def test_cli_reports_rekor_error(monkeypatch, capsys):
+    def fail_checkpoint(debug):
+        raise main.RekorError("checkpoint unavailable")
+
+    monkeypatch.setattr(sys, "argv", ["rekor-monitor", "--checkpoint"])
+    monkeypatch.setattr(main, "get_latest_checkpoint", fail_checkpoint)
+
+    with pytest.raises(SystemExit) as error:
+        main.cli()
+
+    assert error.value.code == 1
+    assert capsys.readouterr().err == "Error: checkpoint unavailable\n"
 
 
 def test_main_checkpoint(monkeypatch, capsys):

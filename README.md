@@ -14,28 +14,25 @@ consistency between a previous checkpoint and the current log.
 ## Requirements
 
 - Python 3.11 or newer
-- [Poetry](https://python-poetry.org/) 2.x
-- Network access to `https://rekor.sigstore.dev`
-- [TruffleHog](https://github.com/trufflesecurity/trufflehog) 3.x for the pre-commit
-  secret scan
+- Network access to `https://rekor.sigstore.dev` for log queries
 
 ## Installation
 
-```console
-git clone git@github.com:at7282/at7282-assignment1.git
-cd at7282-assignment1
-poetry install
-```
+Build the wheel from a checkout with [Poetry](https://python-poetry.org/) 2.x. Install
+the resulting wheel into an activated virtual environment:
 
-`poetry install` installs the runtime dependency (`cryptography`) and the development
-tools (`ruff`, `mypy`, `bandit`, `pytest`, `pytest-cov`, and `pre-commit`).
+```console
+poetry build --format wheel
+python -m pip install dist/at7282_rekor_monitor-0.1.0-py3-none-any.whl
+rekor-monitor --help
+```
 
 ## Usage
 
 ### Fetch the latest checkpoint
 
 ```console
-poetry run python main.py --checkpoint
+rekor-monitor --checkpoint
 ```
 
 Add `--debug` to print the raw signed tree head and other diagnostic output.
@@ -43,7 +40,7 @@ Add `--debug` to print the raw signed tree head and other diagnostic output.
 ### Verify an entry and its artifact signature
 
 ```console
-poetry run python main.py --inclusion <log-index> --artifact examples/artifact.md
+rekor-monitor --inclusion <log-index> --artifact examples/artifact.md
 ```
 
 The command fetches the log entry, extracts the signing certificate and signature,
@@ -52,7 +49,7 @@ checks the signature against the artifact, and verifies the Merkle inclusion pro
 ### Verify consistency between checkpoints
 
 ```console
-poetry run python main.py --consistency \
+rekor-monitor --consistency \
     --tree-id <tree-id> \
     --tree-size <previous-tree-size> \
     --root-hash <previous-root-hash>
@@ -62,6 +59,17 @@ The previous values may come from an earlier `--checkpoint` run. A consistency p
 only requested when the previous tree size is smaller than the current size.
 
 ## Development
+
+Install [Poetry](https://python-poetry.org/) 2.x and set up the project:
+
+```console
+git clone git@github.com:at7282/at7282-assignment1.git
+cd at7282-assignment1
+poetry install
+```
+
+Poetry installs the project, its runtime dependency (`cryptography`), and the development
+tools. Run the commands in the usage section with `poetry run rekor-monitor` in this environment.
 
 ### Linting, formatting, and static analysis
 
@@ -167,9 +175,9 @@ python docs/build_evidence_pdf.py docs/evidence docs/evidence-report.pdf
 
 ## Repository layout
 
-- `main.py` — command-line interface and Rekor API calls.
-- `merkle_proof.py` — Merkle inclusion and consistency proof verification.
-- `util.py` — certificate handling and artifact signature verification.
+- `at7282_rekor_monitor/main.py` — command-line interface and Rekor API calls.
+- `at7282_rekor_monitor/merkle_proof.py` — Merkle inclusion and consistency proof verification.
+- `at7282_rekor_monitor/util.py` — certificate handling and artifact signature verification.
 - `scripts/create_artifact.py` — creates a simple `examples/artifact.md` containing a NetID.
 - `scripts/scan_staged_secrets.py` — staged-only TruffleHog pre-commit scanner.
 - `tests/` — pytest suite (unit tests with no network access).

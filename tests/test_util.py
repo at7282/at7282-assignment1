@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from util import extract_public_key, verify_artifact_signature
+from at7282_rekor_monitor.util import extract_public_key, verify_artifact_signature
 
 
 def _make_certificate():
