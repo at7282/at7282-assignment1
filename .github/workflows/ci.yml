@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python-checks:
+    name: Python checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install locked dependencies
+        id: install
+        run: |
+          pipx install poetry==2.5.1
+          poetry sync --no-interaction
+
+      - name: Check formatting with Ruff
+        run: poetry run ruff format --check .
+
+      - name: Lint with Ruff
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: poetry run ruff check .
+
+      - name: Run Bandit static analysis
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: poetry run bandit --ini .bandit -r .
+
+      - name: Run pytest with coverage
+        id: pytest
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: poetry run pytest
+
+      - name: Upload coverage reports
+        if: ${{ !cancelled() && (steps.pytest.outcome == 'success' || steps.pytest.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pytest-coverage
+          path: |
+            coverage.xml
+            htmlcov/
+          if-no-files-found: error
+
+  secret-scan:
+    name: TruffleHog secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out commit history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan incoming commits
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TRUFFLEHOG_IMAGE: trufflesecurity/trufflehog@sha256:63b6120f410beb64aea4e421f1ed277248e14b2942d124df289422b623f610d8 # 3.99.3
+        run: |
+          range=(--branch "$HEAD_SHA")
+          if [[ "$BASE_SHA" != 0000000000000000000000000000000000000000 ]]; then
+            range+=(--since-commit "$BASE_SHA")
+          fi
+
+          # Print the detector and location without exposing secret values.
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --volume "$PWD:/repo:ro" --entrypoint /usr/bin/trufflehog "$TRUFFLEHOG_IMAGE" \
+            git file:///repo "${range[@]}" --no-verification --no-update \
+            --fail --fail-on-scan-errors --json |
+            jq -c '{detector: .DetectorName, location: (.SourceMetadata.Data.Git | {file, line, commit})}'
