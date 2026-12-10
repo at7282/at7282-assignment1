@@ -41,9 +41,10 @@ jobs:
           POETRY_VIRTUALENVS_OPTIONS_NO_PIP: "true"
         run: |
           poetry sync --only main --no-interaction
+          # GitHub's attester requires the generated CycloneDX serialNumber.
           pipx run --spec cyclonedx-bom==9.0.2 cyclonedx-py environment \
             "$(poetry env info --executable)" --pyproject pyproject.toml \
-            --output-reproducible --validate --output-file dist/sbom.cdx.json
+            --validate --output-file dist/sbom.cdx.json
 
       - name: Upload release build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
