@@ -1,5 +1,8 @@
 # Python Rekor Monitor
 
+[![Build status](https://github.com/at7282/at7282-assignment1/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/at7282/at7282-assignment1/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/at7282/at7282-assignment1/badge)](https://scorecard.dev/viewer/?uri=github.com/at7282/at7282-assignment1)
+
 A command-line verifier for entries in the [Sigstore Rekor](https://rekor.sigstore.dev)
 transparency log. It can fetch the latest signed checkpoint, verify that a log entry is
 included in the log, verify the artifact signature attached to an entry, and check
